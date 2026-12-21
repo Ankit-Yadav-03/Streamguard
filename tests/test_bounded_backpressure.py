@@ -27,7 +27,7 @@ class BusyProducer:
 async def _stop(session):
     session.cancel(reason="test_done", category=CancelCategory.USER)
     await asyncio.wait_for(session.shutdown(), timeout=2.0)
-    await asyncio.sleep(0)
+    await asyncio.sleep(0.01)
 
 
 @pytest.mark.asyncio

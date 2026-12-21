@@ -1,4 +1,5 @@
 import asyncio
+import time
 import pytest
 
 from stream_guard.producer import (
@@ -26,17 +27,25 @@ class RecordingEmitter:
 
 class MisbehavingProducer:
     """
-    Producer that keeps emitting tokens even after cancellation.
-    Used to prove cutoff enforcement.
+    Non-cooperative producer: ignores cancel_event and keeps emitting tokens.
+    It is stopped only by the adapter cancelling and awaiting its task.
     """
-    async def run(self, *, out, cancel_event):
-        # Emit one token before cancellation
-        await out("before")
+    def __init__(self):
+        self.halted = False
+        self.loops = 0
 
-        # Busy-loop trying to emit after cancellation
-        while True:
-            await out("after")
-            await asyncio.sleep(0)
+    async def run(self, *, out, cancel_event):
+        try:
+            # Emit one token before cancellation
+            await out("before")
+
+            # Keep trying to emit forever, never checking cancel_event
+            while True:
+                await out("after")
+                self.loops += 1
+                await asyncio.sleep(0)
+        finally:
+            self.halted = True
 
 
 class CleanProducer:
@@ -65,13 +74,13 @@ class ExplodingProducer:
 @pytest.mark.asyncio
 async def test_cancellation_enforces_ingestion_cutoff():
     """
-    Cancellation enforces an ingestion cutoff.
+    Cancellation enforces an ingestion cutoff without external task.cancel().
 
     Guarantees:
+    - Adapter cancels and awaits the producer task
     - Adapter does not emit DONE after cancellation
     - Adapter does not emit ABORTED after cancellation
-    - Adapter terminates cleanly
-    - No reliance on producer cooperation
+    - Adapter run() returns on its own
     """
     cancel_event = asyncio.Event()
     emitter = RecordingEmitter()
@@ -79,35 +88,32 @@ async def test_cancellation_enforces_ingestion_cutoff():
     producer = MisbehavingProducer()
     adapter = ProducerAdapter(producer)
 
-    async def run_adapter():
-        await adapter.run(
-            emit=emitter.emit,
-            cancel_event=cancel_event,
-        )
-
-    task = asyncio.create_task(run_adapter())
+    task = asyncio.create_task(
+        adapter.run(emit=emitter.emit, cancel_event=cancel_event)
+    )
 
     # Allow at least one token to pass
     while not emitter.events:
         await asyncio.sleep(0)
 
-    # Trigger cancellation
+    # Trigger cancellation; the adapter (not the test) must stop the producer
     cancel_event.set()
 
-    # Allow adapter to observe cancellation
+    await asyncio.wait_for(task, timeout=0.5)
+
+    assert producer.halted, "adapter must await producer cancellation"
+    events_at_return = list(emitter.events)
     await asyncio.sleep(0.02)
-    task.cancel()
+    assert emitter.events == events_at_return, "no events after cancellation"
 
     tokens = [e for e in emitter.events if isinstance(e, ProducerToken)]
     dones = [e for e in emitter.events if isinstance(e, ProducerDone)]
     aborts = [e for e in emitter.events if isinstance(e, ProducerAborted)]
 
-    # At least one token before cancellation
     assert tokens
-    # No terminal events after cancellation
+    assert tokens[0].value == "before"
     assert not dones
     assert not aborts
-
 
 
 @pytest.mark.asyncio
@@ -121,15 +127,8 @@ async def test_done_not_emitted_after_cancellation():
     producer = CleanProducer()
     adapter = ProducerAdapter(producer)
 
-    async def run_and_cancel():
-        # Cancel immediately before producer completes
-        cancel_event.set()
-        await adapter.run(
-            emit=emitter.emit,
-            cancel_event=cancel_event,
-        )
-
-    await run_and_cancel()
+    cancel_event.set()
+    await adapter.run(emit=emitter.emit, cancel_event=cancel_event)
 
     assert not any(isinstance(e, ProducerDone) for e in emitter.events), (
         "ProducerDone must not be emitted after cancellation"
@@ -147,14 +146,8 @@ async def test_aborted_not_emitted_after_cancellation():
     producer = ExplodingProducer()
     adapter = ProducerAdapter(producer)
 
-    async def run_and_cancel():
-        cancel_event.set()
-        await adapter.run(
-            emit=emitter.emit,
-            cancel_event=cancel_event,
-        )
-
-    await run_and_cancel()
+    cancel_event.set()
+    await adapter.run(emit=emitter.emit, cancel_event=cancel_event)
 
     assert not any(isinstance(e, ProducerAborted) for e in emitter.events), (
         "ProducerAborted must not be emitted after cancellation"
@@ -164,11 +157,12 @@ async def test_aborted_not_emitted_after_cancellation():
 @pytest.mark.asyncio
 async def test_cancellation_is_hard_cutoff_not_best_effort():
     """
-    Cancellation is not best-effort.
+    Cancellation is a hard cutoff even for a non-cooperative producer.
 
     Guarantees:
     - Adapter stops emitting terminal events immediately
-    - Adapter does not attempt to 'finish' the producer
+    - A producer that ignores cancel_event is cancelled and halts within a
+      measured bound without any manual task.cancel() in the test
     """
     cancel_event = asyncio.Event()
     emitter = RecordingEmitter()
@@ -176,23 +170,22 @@ async def test_cancellation_is_hard_cutoff_not_best_effort():
     producer = MisbehavingProducer()
     adapter = ProducerAdapter(producer)
 
-    async def run_adapter():
-        await adapter.run(
-            emit=emitter.emit,
-            cancel_event=cancel_event,
-        )
+    task = asyncio.create_task(
+        adapter.run(emit=emitter.emit, cancel_event=cancel_event)
+    )
 
-    task = asyncio.create_task(run_adapter())
-
-    # Wait for any emission
     while not emitter.events:
         await asyncio.sleep(0)
 
+    t0 = time.perf_counter()
     cancel_event.set()
+    await asyncio.wait_for(task, timeout=0.5)
+    halt_ms = (time.perf_counter() - t0) * 1000.0
 
-    # Give producer time to misbehave
-    await asyncio.sleep(0.02)
-    task.cancel()
+    assert producer.halted is True
+    assert producer.loops < 10_000, "producer kept looping after cancel"
+    # Generous bound to avoid scheduler flakiness; measured typically << 5 ms.
+    assert halt_ms < 500.0
 
     dones = [e for e in emitter.events if isinstance(e, ProducerDone)]
     aborts = [e for e in emitter.events if isinstance(e, ProducerAborted)]

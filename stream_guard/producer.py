@@ -59,17 +59,21 @@ class ProducerAdapter:
     Wraps a client producer and enforces protocol semantics.
 
     Guarantees:
-    - Hard cancellation cutoff
+    - Hard cancellation cutoff: on cancel_event the producer task is cancelled
+      and awaited before run() returns
     - No events after cancel
-    - DONE only if not cancelled
-    - ABORT only if not cancelled
+    - DONE only if not cancelled and producer returned normally
+    - ABORT only if not cancelled and producer raised
     """
 
     def __init__(self, producer):
         self._producer = producer
+        # Number of tokens the producer has emitted via out() during the run.
+        self.emitted_tokens = 0
 
     async def run(self, *, emit, cancel_event):
         cancelled = False
+        self.emitted_tokens = 0
 
         async def guarded_emit(event: ProducerEvent):
             nonlocal cancelled
@@ -81,20 +85,59 @@ class ProducerAdapter:
         async def out(token: str):
             if cancel_event.is_set():
                 return
+            self.emitted_tokens += 1
             await guarded_emit(ProducerToken(token))
 
+        producer_task = asyncio.create_task(
+            self._producer.run(out=out, cancel_event=cancel_event)
+        )
+        cancel_wait = asyncio.create_task(cancel_event.wait())
+
         try:
-            await self._producer.run(
-                out=out,
-                cancel_event=cancel_event,
+            await asyncio.wait(
+                {producer_task, cancel_wait},
+                return_when=asyncio.FIRST_COMPLETED,
             )
+
+            if cancel_event.is_set():
+                cancelled = True
+                if not producer_task.done():
+                    producer_task.cancel()
+                await asyncio.gather(producer_task, return_exceptions=True)
+                return
+
+            # Producer finished first: propagate its outcome.
+            if producer_task.cancelled():
+                return
+
+            exc = producer_task.exception()
+            if exc is not None:
+                if not cancel_event.is_set() and not cancelled:
+                    await guarded_emit(ProducerAborted(reason=str(exc)))
+                return
 
             if not cancel_event.is_set() and not cancelled:
                 await guarded_emit(ProducerDone())
 
-        except Exception as e:
-            if not cancel_event.is_set() and not cancelled:
-                await guarded_emit(ProducerAborted(reason=str(e)))
+        except asyncio.CancelledError:
+            # The adapter itself was cancelled: do not leave the producer
+            # running in the background.
+            cancelled = True
+            if not producer_task.done():
+                producer_task.cancel()
+            await asyncio.gather(producer_task, return_exceptions=True)
+            raise
+
+        finally:
+            if not cancel_wait.done():
+                cancel_wait.cancel()
+            try:
+                await cancel_wait
+            except (asyncio.CancelledError, Exception):
+                pass
+            if not producer_task.done():
+                producer_task.cancel()
+                await asyncio.gather(producer_task, return_exceptions=True)
 
 
 class SampleProducer:
