@@ -285,6 +285,7 @@ async def _token_trial(total: int, interval: float, abort_after: int, read_delay
         speculative_buffer_limit=8,
         max_inflight_commits=16,
         timeout_seconds=None,
+        max_tokens=total,
     )
     session.start()
     handle = session.handle
@@ -489,7 +490,7 @@ async def bench_buffer() -> dict:
             "producer_interval_ms": 0.0,
             "slow_consumer_read_delay_ms": 20.0,
             "duration_s": duration,
-            "code_configured_byte_bound": None,
+            "code_configured_byte_bound": session._dispatcher._max_buffer_bytes,
         },
         "elapsed_s": round(elapsed, 4),
         "producer_generated_tokens": producer.generated,

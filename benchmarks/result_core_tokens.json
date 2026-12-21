@@ -1,19 +1,19 @@
-{
+﻿{
   "baseline_definition": "Uncontrolled producer emits a full 200-token response (1 token / 5 ms = ~1.0 s) even after client disconnect; baseline token count is measured by running the producer to completion.",
   "total_tokens_baseline": 200,
   "producer_interval_ms": 5.0,
   "measured_uncontrolled_baseline": [
     {
       "generated": 200,
-      "elapsed_ms": 2841.72
+      "elapsed_ms": 2232.07
     },
     {
       "generated": 200,
-      "elapsed_ms": 2935.36
+      "elapsed_ms": 2273.93
     },
     {
       "generated": 200,
-      "elapsed_ms": 2889.27
+      "elapsed_ms": 3112.81
     }
   ],
   "fast_consumer": {
@@ -24,11 +24,11 @@
           "generated": 24,
           "prevented": 176,
           "prevented_pct": 88.0,
-          "halt_ms": 15.311,
+          "halt_ms": 0.179,
           "receipt_produced": 24,
           "receipt_committed": 24,
-          "receipt_consumed": 16,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 20,
+          "receipt_estimated_prevented": 176,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -36,11 +36,11 @@
           "generated": 24,
           "prevented": 176,
           "prevented_pct": 88.0,
-          "halt_ms": 15.43,
+          "halt_ms": 0.275,
           "receipt_produced": 24,
           "receipt_committed": 24,
-          "receipt_consumed": 16,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 20,
+          "receipt_estimated_prevented": 176,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -48,11 +48,11 @@
           "generated": 24,
           "prevented": 176,
           "prevented_pct": 88.0,
-          "halt_ms": 15.661,
+          "halt_ms": 0.105,
           "receipt_produced": 24,
           "receipt_committed": 24,
-          "receipt_consumed": 16,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 20,
+          "receipt_estimated_prevented": 176,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
@@ -60,7 +60,7 @@
       "mean_prevented": 176.0,
       "mean_prevented_pct": 88.0,
       "mean_receipt_produced": 24.0,
-      "mean_receipt_estimated_prevented": 0.0
+      "mean_receipt_estimated_prevented": 176.0
     },
     "abort_after_50_tokens": {
       "trials": [
@@ -69,11 +69,11 @@
           "generated": 56,
           "prevented": 144,
           "prevented_pct": 72.0,
-          "halt_ms": 15.913,
+          "halt_ms": 0.376,
           "receipt_produced": 56,
           "receipt_committed": 56,
-          "receipt_consumed": 48,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 50,
+          "receipt_estimated_prevented": 144,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -81,11 +81,11 @@
           "generated": 56,
           "prevented": 144,
           "prevented_pct": 72.0,
-          "halt_ms": 14.423,
+          "halt_ms": 0.411,
           "receipt_produced": 56,
           "receipt_committed": 56,
-          "receipt_consumed": 48,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 50,
+          "receipt_estimated_prevented": 144,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -93,11 +93,11 @@
           "generated": 56,
           "prevented": 144,
           "prevented_pct": 72.0,
-          "halt_ms": 9.887,
+          "halt_ms": 0.162,
           "receipt_produced": 56,
           "receipt_committed": 56,
-          "receipt_consumed": 48,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 50,
+          "receipt_estimated_prevented": 144,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
@@ -105,7 +105,7 @@
       "mean_prevented": 144.0,
       "mean_prevented_pct": 72.0,
       "mean_receipt_produced": 56.0,
-      "mean_receipt_estimated_prevented": 0.0
+      "mean_receipt_estimated_prevented": 144.0
     },
     "abort_after_100_tokens": {
       "trials": [
@@ -114,11 +114,11 @@
           "generated": 104,
           "prevented": 96,
           "prevented_pct": 48.0,
-          "halt_ms": 14.955,
+          "halt_ms": 0.3,
           "receipt_produced": 104,
           "receipt_committed": 104,
-          "receipt_consumed": 96,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 100,
+          "receipt_estimated_prevented": 96,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -126,11 +126,11 @@
           "generated": 104,
           "prevented": 96,
           "prevented_pct": 48.0,
-          "halt_ms": 15.391,
+          "halt_ms": 0.207,
           "receipt_produced": 104,
           "receipt_committed": 104,
-          "receipt_consumed": 96,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 100,
+          "receipt_estimated_prevented": 96,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -138,11 +138,11 @@
           "generated": 104,
           "prevented": 96,
           "prevented_pct": 48.0,
-          "halt_ms": 14.964,
+          "halt_ms": 0.173,
           "receipt_produced": 104,
           "receipt_committed": 104,
-          "receipt_consumed": 96,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 100,
+          "receipt_estimated_prevented": 96,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
@@ -150,7 +150,7 @@
       "mean_prevented": 96.0,
       "mean_prevented_pct": 48.0,
       "mean_receipt_produced": 104.0,
-      "mean_receipt_estimated_prevented": 0.0
+      "mean_receipt_estimated_prevented": 96.0
     },
     "abort_after_150_tokens": {
       "trials": [
@@ -159,11 +159,11 @@
           "generated": 152,
           "prevented": 48,
           "prevented_pct": 24.0,
-          "halt_ms": 16.104,
+          "halt_ms": 0.412,
           "receipt_produced": 152,
           "receipt_committed": 152,
-          "receipt_consumed": 144,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 150,
+          "receipt_estimated_prevented": 48,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -171,11 +171,11 @@
           "generated": 152,
           "prevented": 48,
           "prevented_pct": 24.0,
-          "halt_ms": 15.326,
+          "halt_ms": 0.384,
           "receipt_produced": 152,
           "receipt_committed": 152,
-          "receipt_consumed": 144,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 150,
+          "receipt_estimated_prevented": 48,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -183,11 +183,11 @@
           "generated": 152,
           "prevented": 48,
           "prevented_pct": 24.0,
-          "halt_ms": 16.756,
+          "halt_ms": 0.595,
           "receipt_produced": 152,
           "receipt_committed": 152,
-          "receipt_consumed": 144,
-          "receipt_estimated_prevented": 0,
+          "receipt_consumed": 150,
+          "receipt_estimated_prevented": 48,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
@@ -195,7 +195,7 @@
       "mean_prevented": 48.0,
       "mean_prevented_pct": 24.0,
       "mean_receipt_produced": 152.0,
-      "mean_receipt_estimated_prevented": 0.0
+      "mean_receipt_estimated_prevented": 48.0
     }
   },
   "slow_consumer_read_delay_ms": 20.0,
@@ -207,23 +207,11 @@
           "generated": 27,
           "prevented": 173,
           "prevented_pct": 86.5,
-          "halt_ms": 0.26,
+          "halt_ms": 0.343,
           "receipt_produced": 27,
           "receipt_committed": 24,
           "receipt_consumed": 10,
-          "receipt_estimated_prevented": 3,
-          "receipt_cancel_reason": "client_disconnected"
-        },
-        {
-          "delivered": 10,
-          "generated": 29,
-          "prevented": 171,
-          "prevented_pct": 85.5,
-          "halt_ms": 20.674,
-          "receipt_produced": 29,
-          "receipt_committed": 24,
-          "receipt_consumed": 10,
-          "receipt_estimated_prevented": 5,
+          "receipt_estimated_prevented": 173,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -231,32 +219,56 @@
           "generated": 27,
           "prevented": 173,
           "prevented_pct": 86.5,
-          "halt_ms": 0.112,
+          "halt_ms": 0.297,
           "receipt_produced": 27,
           "receipt_committed": 24,
           "receipt_consumed": 10,
-          "receipt_estimated_prevented": 3,
+          "receipt_estimated_prevented": 173,
+          "receipt_cancel_reason": "client_disconnected"
+        },
+        {
+          "delivered": 10,
+          "generated": 27,
+          "prevented": 173,
+          "prevented_pct": 86.5,
+          "halt_ms": 0.345,
+          "receipt_produced": 27,
+          "receipt_committed": 24,
+          "receipt_consumed": 10,
+          "receipt_estimated_prevented": 173,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
-      "mean_generated": 27.67,
-      "mean_prevented": 172.33,
-      "mean_prevented_pct": 86.17,
-      "mean_receipt_produced": 27.67,
-      "mean_receipt_estimated_prevented": 3.67
+      "mean_generated": 27.0,
+      "mean_prevented": 173.0,
+      "mean_prevented_pct": 86.5,
+      "mean_receipt_produced": 27.0,
+      "mean_receipt_estimated_prevented": 173.0
     },
     "abort_after_20_tokens": {
       "trials": [
         {
           "delivered": 20,
-          "generated": 51,
-          "prevented": 149,
-          "prevented_pct": 74.5,
-          "halt_ms": 6.008,
-          "receipt_produced": 51,
+          "generated": 48,
+          "prevented": 152,
+          "prevented_pct": 76.0,
+          "halt_ms": 0.36,
+          "receipt_produced": 44,
           "receipt_committed": 36,
           "receipt_consumed": 20,
-          "receipt_estimated_prevented": 15,
+          "receipt_estimated_prevented": 152,
+          "receipt_cancel_reason": "client_disconnected"
+        },
+        {
+          "delivered": 20,
+          "generated": 48,
+          "prevented": 152,
+          "prevented_pct": 76.0,
+          "halt_ms": 0.345,
+          "receipt_produced": 44,
+          "receipt_committed": 36,
+          "receipt_consumed": 20,
+          "receipt_estimated_prevented": 152,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
@@ -264,76 +276,64 @@
           "generated": 47,
           "prevented": 153,
           "prevented_pct": 76.5,
-          "halt_ms": 0.306,
-          "receipt_produced": 47,
+          "halt_ms": 0.449,
+          "receipt_produced": 44,
           "receipt_committed": 36,
           "receipt_consumed": 20,
-          "receipt_estimated_prevented": 11,
-          "receipt_cancel_reason": "client_disconnected"
-        },
-        {
-          "delivered": 20,
-          "generated": 47,
-          "prevented": 153,
-          "prevented_pct": 76.5,
-          "halt_ms": 0.178,
-          "receipt_produced": 47,
-          "receipt_committed": 36,
-          "receipt_consumed": 20,
-          "receipt_estimated_prevented": 11,
+          "receipt_estimated_prevented": 153,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
-      "mean_generated": 48.33,
-      "mean_prevented": 151.67,
-      "mean_prevented_pct": 75.83,
-      "mean_receipt_produced": 48.33,
-      "mean_receipt_estimated_prevented": 12.33
+      "mean_generated": 47.67,
+      "mean_prevented": 152.33,
+      "mean_prevented_pct": 76.17,
+      "mean_receipt_produced": 44.0,
+      "mean_receipt_estimated_prevented": 152.33
     },
     "abort_after_50_tokens": {
       "trials": [
         {
           "delivered": 50,
-          "generated": 109,
-          "prevented": 91,
-          "prevented_pct": 45.5,
-          "halt_ms": 14.713,
-          "receipt_produced": 109,
+          "generated": 82,
+          "prevented": 118,
+          "prevented_pct": 59.0,
+          "halt_ms": 1.177,
+          "receipt_produced": 74,
           "receipt_committed": 66,
           "receipt_consumed": 50,
-          "receipt_estimated_prevented": 43,
+          "receipt_estimated_prevented": 117,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
           "delivered": 50,
-          "generated": 110,
-          "prevented": 90,
-          "prevented_pct": 45.0,
-          "halt_ms": 11.719,
-          "receipt_produced": 110,
+          "generated": 82,
+          "prevented": 118,
+          "prevented_pct": 59.0,
+          "halt_ms": 0.734,
+          "receipt_produced": 74,
           "receipt_committed": 66,
           "receipt_consumed": 50,
-          "receipt_estimated_prevented": 44,
+          "receipt_estimated_prevented": 117,
           "receipt_cancel_reason": "client_disconnected"
         },
         {
           "delivered": 50,
-          "generated": 106,
-          "prevented": 94,
-          "prevented_pct": 47.0,
-          "halt_ms": 0.695,
-          "receipt_produced": 106,
+          "generated": 82,
+          "prevented": 118,
+          "prevented_pct": 59.0,
+          "halt_ms": 0.421,
+          "receipt_produced": 74,
           "receipt_committed": 66,
           "receipt_consumed": 50,
-          "receipt_estimated_prevented": 40,
+          "receipt_estimated_prevented": 117,
           "receipt_cancel_reason": "client_disconnected"
         }
       ],
-      "mean_generated": 108.33,
-      "mean_prevented": 91.67,
-      "mean_prevented_pct": 45.83,
-      "mean_receipt_produced": 108.33,
-      "mean_receipt_estimated_prevented": 42.33
+      "mean_generated": 82.0,
+      "mean_prevented": 118.0,
+      "mean_prevented_pct": 59.0,
+      "mean_receipt_produced": 74.0,
+      "mean_receipt_estimated_prevented": 117.0
     }
   }
 }

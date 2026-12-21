@@ -1,4 +1,4 @@
-{
+﻿{
   "config": {
     "speculative_buffer_limit_tokens": 8,
     "max_inflight_commits": 16,
@@ -6,39 +6,39 @@
     "producer_interval_ms": 0.0,
     "slow_consumer_read_delay_ms": 20.0,
     "duration_s": 0.5,
-    "code_configured_byte_bound": null
+    "code_configured_byte_bound": 1000000
   },
-  "elapsed_s": 0.5038,
-  "producer_generated_tokens": 7389,
-  "consumer_delivered_tokens": 25,
-  "samples_taken": 150,
-  "samples_buffer_over_spec_limit": 149,
+  "elapsed_s": 0.5042,
+  "producer_generated_tokens": 53,
+  "consumer_delivered_tokens": 21,
+  "samples_taken": 60,
+  "samples_buffer_over_spec_limit": 0,
   "peak": {
-    "buffer_tokens": 7345,
-    "buffer_bytes": 734500,
-    "event_q_tokens": 1,
-    "event_q_bytes": 100,
+    "buffer_tokens": 8,
+    "buffer_bytes": 800,
+    "event_q_tokens": 8,
+    "event_q_bytes": 800,
     "committed_q_tokens": 16,
     "committed_q_bytes": 1600,
-    "total_payload_bytes": 736200,
-    "total_tokens_in_memory": 7362
+    "total_payload_bytes": 3200,
+    "total_tokens_in_memory": 32
   },
   "final_pre_cancel": {
-    "buffer_tokens": 7345,
-    "buffer_bytes": 734500,
-    "event_q_tokens": 1,
-    "event_q_bytes": 100,
+    "buffer_tokens": 8,
+    "buffer_bytes": 800,
+    "event_q_tokens": 8,
+    "event_q_bytes": 800,
     "committed_q_tokens": 16,
     "committed_q_bytes": 1600,
     "ack_q_items": 0,
     "unread_committed": 16,
-    "total_payload_bytes": 736200,
-    "total_tokens_in_memory": 7362
+    "total_payload_bytes": 3200,
+    "total_tokens_in_memory": 32
   },
-  "receipt_produced": 7389,
-  "receipt_committed": 41,
-  "receipt_consumed": 25,
-  "receipt_estimated_prevented": 7348,
-  "bound_exceeded": true,
-  "peak_buffer_tokens_vs_limit_ratio": 918.12
+  "receipt_produced": 45,
+  "receipt_committed": 37,
+  "receipt_consumed": 21,
+  "receipt_estimated_prevented": null,
+  "bound_exceeded": false,
+  "peak_buffer_tokens_vs_limit_ratio": 1.0
 }

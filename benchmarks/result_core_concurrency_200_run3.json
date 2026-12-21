@@ -1,17 +1,17 @@
-{
+﻿{
   "streams": 200,
   "tokens_per_stream": 200,
-  "elapsed_s": 2.4719,
+  "elapsed_s": 0.507,
   "total_tokens": 40000,
-  "throughput_tokens_per_s": 16182.0,
-  "throughput_streams_per_s": 80.91,
+  "throughput_tokens_per_s": 78901.5,
+  "throughput_streams_per_s": 394.51,
   "streams_completed_ok": 200,
   "active_streams_gauge": 0.0,
   "leaked_active_streams": 0.0,
   "pending_asyncio_tasks_after_settle": 0,
-  "rss_before_mb": 37.99,
-  "rss_after_mb": 42.48,
-  "peak_rss_mb": 42.48,
-  "peak_rss_delta_mb": 4.49,
-  "peak_rss_delta_kb_per_stream": 23.0
+  "rss_before_mb": 37.23,
+  "rss_after_mb": 44.73,
+  "peak_rss_mb": 44.73,
+  "peak_rss_delta_mb": 7.5,
+  "peak_rss_delta_kb_per_stream": 38.42
 }
