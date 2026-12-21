@@ -82,8 +82,8 @@ async def test_slow_consumer_handling_and_cancellation():
     # --------------------------------------------------------
     # Assertions
     # --------------------------------------------------------
-    assert receipt.cancel_category == CancelCategory.SYSTEM
-    assert receipt.cancel_reason != "completed"
+    assert receipt.cancel_category == CancelCategory.USER
+    assert receipt.cancel_reason == "client_disconnected"
 
     # Accounting invariants
     assert receipt.produced >= receipt.committed >= receipt.consumed

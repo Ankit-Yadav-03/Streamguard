@@ -273,18 +273,32 @@ class Dispatcher:
 
 
     async def _commit(self, n: int) -> None:
+        if n <= 0:
+            return
         chunks = self._buffer[:n]
         del self._buffer[:n]
         self._buffer_bytes -= sum(
             len(chunk.encode("utf-8")) for chunk in chunks
         )
 
-        await self._writer.write_committed(chunks)
+        result = await self._writer.write_committed(chunks)
+        # Writers may report how many chunks were actually queued when
+        # cancelled under backpressure; custom writers may return None.
+        written = len(chunks) if result is None else result
+        if not isinstance(written, int) or written < 0 or written > len(chunks):
+            raise RuntimeError(
+                f"Writer reported invalid committed count {written!r}"
+            )
 
-        self._accounting.committed += n
-        self._unread_committed += n
+        self._accounting.committed += written
+        self._unread_committed += written
+        tokens_committed.inc(written)
 
-        tokens_committed.inc(n)
+        if written < len(chunks):
+            # The writer stopped early because cancellation interrupted a
+            # blocked write. Remaining tokens are dropped and the dispatcher
+            # must exit.
+            self._cancel_event.set()
 
 
     def _apply_acks_nowait(self) -> None:

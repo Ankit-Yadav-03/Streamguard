@@ -19,11 +19,11 @@ from stream_guard.observability.metrics import (
     active_streams,
 )
 
+
 class TerminalState(Enum):
     RUNNING = auto()
     COMPLETED = auto()
     ABORTED = auto()
-
 
 
 class StreamSession:
@@ -61,10 +61,16 @@ class StreamSession:
         self._accounting_cutoff_at: Optional[float] = None
 
         self._producer_event_q = asyncio.Queue(maxsize=speculative_buffer_limit)
-        self._ack_q = asyncio.Queue(maxsize=max_inflight_commits)
+        # ACKs are consumer-side consumption notifications, not work queued
+        # for the consumer; they stay unbounded so a cancelled consumer can
+        # never block while reporting an already-delivered token. Unacked
+        # in-flight tokens are still bounded by max_inflight_commits in the
+        # dispatcher and chunk writer.
+        self._ack_q = asyncio.Queue()
         self._consumer_event_q = asyncio.Queue()
 
         writer.set_max_queue_size(max_inflight_commits)
+        writer.set_cancel_event(self._cancel_event)
 
         self._producer_adapter = ProducerAdapter(producer)
 
@@ -84,12 +90,16 @@ class StreamSession:
             ack_q=self._ack_q,
             consumer_event_q=self._consumer_event_q,
             cancel_event=self._cancel_event,
+            on_disconnect=self._on_client_disconnect,
         )
 
         self._producer_task = None
         self._dispatcher_task = None
         self._consumer_watch_task = None
         self._timeout_task = None
+
+        self._terminal_event = asyncio.Event()
+        self._finalize_task: Optional[asyncio.Task] = None
 
         self._timeout_seconds = timeout_seconds
         self._receipt: Optional[StreamReceipt] = None
@@ -111,13 +121,21 @@ class StreamSession:
 
     async def _run_producer(self) -> None:
         async def emit(event):
+            # Bounded queue: this blocks the producer when the pipeline is full.
             await self._producer_event_q.put(event)
 
         await self._producer_adapter.run(
             emit=emit,
             cancel_event=self._cancel_event,
         )
-        
+
+
+    def _on_client_disconnect(self) -> None:
+        self._abort(
+            reason="client_disconnected",
+            category=CancelCategory.USER,
+        )
+
 
     async def _watch_consumer_events(self) -> None:
         while self._state is TerminalState.RUNNING:
@@ -153,7 +171,8 @@ class StreamSession:
 
         self._state = TerminalState.COMPLETED
         active_streams.dec()
-        asyncio.create_task(self._finalize_receipt())
+        self._terminal_event.set()
+        self._ensure_finalize_task()
 
 
     def _abort(self, *, reason: str, category: CancelCategory) -> None:
@@ -167,15 +186,39 @@ class StreamSession:
         self._cancel_category = category
         self._accounting_cutoff_at = time.time()
         self._cancel_event.set()
-
-        asyncio.create_task(self._finalize_receipt())
+        self._terminal_event.set()
+        self._ensure_finalize_task()
 
 
     def cancel(self, *, reason: str, category: CancelCategory) -> None:
         self._abort(reason=reason, category=category)
 
 
+    def _ensure_finalize_task(self) -> asyncio.Task:
+        if self._finalize_task is None:
+            self._finalize_task = asyncio.create_task(self._finalize_receipt())
+        return self._finalize_task
+
+
     async def _finalize_receipt(self) -> None:
+        if self._receipt is not None:
+            return
+
+        # Wait until the producer is cancelled/awaited and the dispatcher has
+        # exited so the receipt reflects final accounting.
+        pending = [
+            task
+            for task in (self._producer_task, self._dispatcher_task)
+            if task is not None and not task.done()
+        ]
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+
+        self._finalize_receipt_now()
+        return self._receipt
+
+
+    def _finalize_receipt_now(self) -> None:
         if self._receipt is not None:
             return
 
@@ -203,10 +246,11 @@ class StreamSession:
         )
 
 
-    async def wait_for_terminal(self):
-        while self._receipt is None:
-            await asyncio.sleep(0)
-        return self._receipt
+    async def wait_for_terminal(self) -> StreamReceipt:
+        if self._receipt is not None:
+            return self._receipt
+        await self._terminal_event.wait()
+        return await asyncio.shield(self._ensure_finalize_task())
 
 
     async def shutdown(self) -> StreamReceipt:
@@ -215,7 +259,7 @@ class StreamSession:
 
         - Allows protocol terminal events (EOS / USER cancel) to win
         - Forces SYSTEM abort only if nothing else terminated the session
-        - Never blocks
+        - Cancels and awaits all background tasks before returning the receipt
         """
 
         await asyncio.sleep(0)
@@ -226,17 +270,27 @@ class StreamSession:
                 category=CancelCategory.SYSTEM,
             )
 
-        for task in (
-            self._producer_task,
-            self._dispatcher_task,
-            self._consumer_watch_task,
-            self._timeout_task,
-        ):
-            if task:
+        current = asyncio.current_task()
+        for task in (self._consumer_watch_task, self._timeout_task):
+            if task is not None and task is not current and not task.done():
                 task.cancel()
 
+        finalize_task = self._ensure_finalize_task()
+        receipt = await asyncio.shield(finalize_task)
+
+        tasks = [
+            task
+            for task in (
+                self._producer_task,
+                self._dispatcher_task,
+                self._consumer_watch_task,
+                self._timeout_task,
+            )
+            if task is not None and task is not current
+        ]
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+
         if self._receipt is None:
-            await self._finalize_receipt()
-
+            self._finalize_receipt_now()
         return self._receipt
-

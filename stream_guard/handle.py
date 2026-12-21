@@ -1,7 +1,7 @@
 import asyncio
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Optional
+from typing import Callable, Optional
 
 from stream_guard.eos_protocol import EOS
 from stream_guard.cancellable_queue import cancellable_get
@@ -63,19 +63,29 @@ class StreamHandle:
         ack_q: asyncio.Queue[int],
         consumer_event_q: asyncio.Queue[ConsumerEvent],
         cancel_event: asyncio.Event,
+        on_disconnect: Optional[Callable[[], None]] = None,
     ):
         self.stream_id = stream_id
         self._committed_q = committed_q
         self._ack_q = ack_q
         self._consumer_event_q = consumer_event_q
         self._cancel_event = cancel_event
+        self._on_disconnect = on_disconnect
 
         self._eos_seen = False
+        self._disconnect_notified = False
 
 
     # ========================================================
     # Public API
     # ========================================================
+
+    def _notify_cancelled(self, reason: str) -> None:
+        if self._eos_seen or self._disconnect_notified:
+            return
+        self._disconnect_notified = True
+        self._consumer_event_q.put_nowait(ConsumerCancelled(reason=reason))
+
 
     async def read(self) -> Optional[str]:
         """
@@ -86,14 +96,13 @@ class StreamHandle:
         - None on clean end-of-stream (EOS observed)
 
         Raises:
-        - asyncio.CancelledError if cancelled before EOS
+        - asyncio.CancelledError if cancelled before EOS, including while
+          blocked waiting for the next committed token
         """
 
         # Cancellation before EOS is NOT completion
         if self._cancel_event.is_set() and not self._eos_seen:
-            await self._consumer_event_q.put(
-                ConsumerCancelled(reason="cancelled_before_eos")
-            )
+            self._notify_cancelled("cancelled_before_eos")
             raise asyncio.CancelledError("Stream cancelled")
 
         try:
@@ -106,9 +115,7 @@ class StreamHandle:
                 )
         except asyncio.CancelledError:
             if self._cancel_event.is_set() and not self._eos_seen:
-                await self._consumer_event_q.put(
-                    ConsumerCancelled(reason="cancelled_before_eos")
-                )
+                self._notify_cancelled("cancelled_before_eos")
             raise asyncio.CancelledError("Stream cancelled")
 
         self._committed_q.task_done()
@@ -145,8 +152,14 @@ class StreamHandle:
         """
         Client disconnect intent.
 
-        This does NOT complete the stream.
-        It only triggers cancellation.
+        Sets the cancellation event (waking any blocked read) and, when wired
+        to a session, immediately triggers session abort + receipt finalization.
         """
-        if not self._cancel_event.is_set():
-            self._cancel_event.set()
+        if self._eos_seen:
+            return
+        self._cancel_event.set()
+        if self._on_disconnect is not None:
+            self._disconnect_notified = True
+            self._on_disconnect()
+        else:
+            self._notify_cancelled("client_disconnected")
