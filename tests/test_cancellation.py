@@ -193,3 +193,20 @@ async def test_cancellation_is_hard_cutoff_not_best_effort():
     # HARD invariant: no terminal events after cancellation
     assert not dones
     assert not aborts
+
+
+@pytest.mark.asyncio
+async def test_producer_exception_emits_aborted_without_done():
+    emitter = RecordingEmitter()
+    producer = ExplodingProducer()
+    adapter = ProducerAdapter(producer)
+
+    await adapter.run(emit=emitter.emit, cancel_event=asyncio.Event())
+
+    tokens = [e for e in emitter.events if isinstance(e, ProducerToken)]
+    aborts = [e for e in emitter.events if isinstance(e, ProducerAborted)]
+    dones = [e for e in emitter.events if isinstance(e, ProducerDone)]
+    assert [t.value for t in tokens] == ["x"]
+    assert len(aborts) == 1 and "boom" in aborts[0].reason
+    assert not dones
+    assert adapter.emitted_tokens == 1

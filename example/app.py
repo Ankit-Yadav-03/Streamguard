@@ -180,6 +180,10 @@ async def stream_ws(websocket: WebSocket):
 
             await websocket.send_text(token)
 
+        # Normal completion: close explicitly with 1000 instead of relying on
+        # the server to close after the handler returns.
+        await websocket.close(code=1000)
+
     except WebSocketDisconnect:
         session.cancel(
             reason="client_disconnected",
