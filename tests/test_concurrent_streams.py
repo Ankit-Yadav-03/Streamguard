@@ -113,7 +113,10 @@ async def test_50_concurrent_streams_happy_path():
         # Accounting invariants
         assert receipt.produced >= receipt.committed >= receipt.consumed
         assert receipt.consumed == TOKENS_PER_STREAM
-        assert receipt.estimated_prevented == 0
+        # No max_tokens configured: estimated_prevented is not reported;
+        # prevented_lower_bound is 0 on clean completion.
+        assert receipt.estimated_prevented is None
+        assert receipt.prevented_lower_bound == 0
 
     # --------------------------------------------------------
     # Global invariants

@@ -41,6 +41,7 @@ class StreamSession:
         max_inflight_commits: int,
         timeout_seconds: Optional[float] = None,
         max_buffer_bytes: int = 1_000_000,
+        max_tokens: Optional[int] = None,
     ):
         if speculative_buffer_limit < 1:
             raise ValueError("speculative_buffer_limit must be >= 1")
@@ -48,6 +49,8 @@ class StreamSession:
             raise ValueError("max_inflight_commits must be >= 1")
         if max_buffer_bytes < 1:
             raise ValueError("max_buffer_bytes must be >= 1")
+        if max_tokens is not None and max_tokens < 1:
+            raise ValueError("max_tokens must be >= 1")
 
         self.stream_id = uuid.uuid4().hex
 
@@ -102,6 +105,7 @@ class StreamSession:
         self._finalize_task: Optional[asyncio.Task] = None
 
         self._timeout_seconds = timeout_seconds
+        self._max_tokens = max_tokens
         self._receipt: Optional[StreamReceipt] = None
 
 
@@ -225,11 +229,28 @@ class StreamSession:
         self._finalized_at = time.time()
 
         snapshot = self._dispatcher.get_accounting_snapshot()
+        completed = self._state is TerminalState.COMPLETED
+        produced_at_abort = self._producer_adapter.emitted_tokens
 
-        estimated_prevented = max(
-            0,
-            snapshot.produced - snapshot.committed,
-        )
+        if self._max_tokens is not None:
+            # Known generation cap: prevented tokens are exactly the capped
+            # budget that was not generated when generation halted.
+            estimated_prevented: Optional[int] = (
+                0
+                if completed
+                else max(0, self._max_tokens - produced_at_abort)
+            )
+            prevented_lower_bound: Optional[int] = None
+        else:
+            # No generation cap: prevented tokens cannot be known. Report a
+            # documented lower bound: tokens already produced into the
+            # speculative buffer that never made it downstream.
+            estimated_prevented = None
+            prevented_lower_bound = (
+                0
+                if completed
+                else max(0, snapshot.produced - snapshot.committed)
+            )
 
         self._receipt = StreamReceipt(
             stream_id=self.stream_id,
@@ -242,7 +263,10 @@ class StreamSession:
             produced=snapshot.produced,
             committed=snapshot.committed,
             consumed=snapshot.consumed,
+            max_tokens=self._max_tokens,
+            produced_at_abort=produced_at_abort,
             estimated_prevented=estimated_prevented,
+            prevented_lower_bound=prevented_lower_bound,
         )
 
 

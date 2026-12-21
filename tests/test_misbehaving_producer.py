@@ -83,8 +83,10 @@ async def test_misbehaving_producer_is_safely_aborted():
     # Stream must NOT be marked completed
     assert receipt.cancel_reason != "completed"
 
-    # EOS must NOT be emitted on abort
-    assert receipt.estimated_prevented >= 0
+    # No max_tokens configured: prevented is a documented lower bound only
+    assert receipt.estimated_prevented is None
+    assert receipt.prevented_lower_bound is not None
+    assert receipt.prevented_lower_bound >= 0
 
     # Accounting invariants (ONLY valid truth)
     assert receipt.produced >= receipt.committed >= receipt.consumed
