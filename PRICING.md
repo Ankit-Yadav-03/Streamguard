@@ -4,10 +4,10 @@ StreamGuard is distributed under a proprietary commercial license.
 
 It is intended for teams streaming LLM tokens in production who need:
 
-- deterministic cancellation on client disconnect  
+- cancellation propagation on client disconnect (cooperative + task cancellation in `ProducerAdapter`)  
 - bounded buffering and backpressure  
-- strict accounting cutoffs  
-- receipt-grade lifecycle artifacts for streamed generation  
+- per-stream accounting (`produced >= committed >= consumed`) and cancellation cutoffs  
+- JSONL lifecycle receipts for streamed generation  
 
 ---
 

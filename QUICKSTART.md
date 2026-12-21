@@ -1,8 +1,8 @@
 # StreamGuard Quickstart
 =====================
 
-StreamGuard is a self-hosted streaming control plane that enforces correct termination, cancellation,
-backpressure, and receipt-grade accounting for LLM streams.
+StreamGuard is a self-hosted streaming control plane that enforces lifecycle termination, cancellation,
+backpressure, and per-stream receipt accounting for LLM streams.
 
 ## This demo runs a FastAPI streaming server with HTTP + WebSocket endpoints.
 
@@ -18,9 +18,9 @@ This will start StreamGuard on:
 
 ### 2. Test HTTP Streaming
 
-Run:
+Run (requires a running Ollama instance with `qwen2.5:3b` pulled, or pass `&model=<your-model>`):
 ```bash
-curl "http://localhost:8000/stream?prompt=hello"
+curl "http://localhost:8000/stream?prompt=hello&model=qwen2.5:3b"
 ```
 You should see tokens streamed back immediately.
 
@@ -28,32 +28,32 @@ You should see tokens streamed back immediately.
 
 Install websocat (if needed), then run:
 ```bash
-websocat "ws://localhost:8000/ws?prompt=hello"
+websocat "ws://localhost:8000/ws?prompt=hello&model=qwen2.5:3b"
 ```
 
 ### 4. Metrics Endpoint
 
-Prometheus metrics are exposed at:
+Prometheus metrics are exposed at `/metrics` and `/metrics.json`:
 ```bash
 curl http://localhost:8000/metrics
 ```
 
-### 5. Receipts (Financial Artifact)
+### 5. Receipts
 
-Every stream produces an immutable receipt written to:
+Every stream in the example app appends a JSONL receipt record (best-effort, not cryptographically immutable) to:
 
 * `receipts/stream_receipts.jsonl`
 Each receipt includes:
 * Tokens produced / committed / consumed
-* Termination cause (EOS / USER cancel / SYSTEM abort)
-* Accounting cutoff timestamps
-* Estimated prevented token burn
+* Termination cause (`completed`, `client_disconnected`, `transport_cancelled`, etc.) and category (`user` / `policy` / `system`)
+* Lifecycle timestamps (`started_at`, `cancel_requested_at`, `accounting_cutoff_at`, `finalized_at`)
+* Prevented token metrics: `estimated_prevented` (when `max_tokens` is configured) or `prevented_lower_bound` (when `max_tokens` is unknown)
 
 ### 6. Integrating Your Own Model Provider
 
 The demo producer lives in:
 
-* `example/ollama_producer.py`
+* `example/ollama_provider.py` (`OllamaProducer`)
 
 To integrate OpenAI / Anthropic / internal LLMs:
 * Implement the Producer interface

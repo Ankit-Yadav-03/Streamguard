@@ -62,7 +62,7 @@ class OllamaProducer:
 
 # Example usage
 async def main():
-    producer = OllamaProducer(model="llama3", prompt="test")
+    producer = OllamaProducer(model="qwen2.5:3b", prompt="test")
     cancel_event = asyncio.Event()
 
     async def out(token):

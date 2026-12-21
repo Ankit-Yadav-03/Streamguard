@@ -9,11 +9,9 @@ from stream_guard.chunk_writer import ChunkWriter
 from example.ollama_provider import OllamaProducer
 from stream_guard.receipt import CancelCategory
 from stream_guard.observability.logging_setup import get_logger
-from stream_guard.observability.tracing import init_tracing
 from stream_guard.receipt_sink import ReceiptSink
 
 
-init_tracing()
 logger = get_logger()
 app = FastAPI()
 
@@ -50,7 +48,7 @@ def metrics_json():
 async def stream_http(
     request: Request,
     prompt: str = Query(...),
-    model: str = Query("llama3"),
+    model: str = Query("qwen2.5:3b"),
 ):
     producer = OllamaProducer(model=model, prompt=prompt)
 
@@ -136,7 +134,7 @@ async def stream_ws(websocket: WebSocket):
     await websocket.accept()
 
     prompt = websocket.query_params.get("prompt")
-    model = websocket.query_params.get("model", "llama3")
+    model = websocket.query_params.get("model", "qwen2.5:3b")
 
     if not prompt:
         await websocket.close(code=1008)

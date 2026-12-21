@@ -30,13 +30,13 @@ You keep:
 
 At protocol level, StreamGuard is built to enforce:
 
-* Fast cancellation propagation through session, dispatcher, and producer adapter
-* Bounded in-memory buffering and explicit backpressure limits
+* Fast cancellation propagation through session, dispatcher, and `ProducerAdapter` (setting `cancel_event`, waking blocked queue reads, and cancelling/awaiting the producer task)
+* Bounded in-memory buffering (`speculative_buffer_limit`, `max_buffer_bytes` with at most one token overshoot, and `max_inflight_commits`) with explicit backpressure that blocks the producer when full
 * Explicit stream completion via EOS in non-abort paths
 * Accounting invariants (`produced >= committed >= consumed`)
 * Per-stream receipts with lifecycle timestamps and token counts
 
-These properties are covered by unit/integration tests in this repo and an Ollama integration example.
+These properties are covered by unit/integration tests in this repo, including FastAPI endpoint tests (`/stream`, `/ws`, `/metrics`, `/metrics.json`) and local HTTP tests for the Ollama provider.
 
 ### What StreamGuard Does Not Claim
 
@@ -70,7 +70,7 @@ async def run(*, out, cancel_event) -> None:
 Rules:
 
 * MUST emit tokens via `out(token)`
-* SHOULD stop promptly when `cancel_event` is set
+* SHOULD stop promptly when `cancel_event` is set (on abort, `ProducerAdapter` also cancels and awaits the producer task)
 * MUST NOT emit EOS
 * MUST NOT manage StreamGuard accounting
 
@@ -106,14 +106,16 @@ In completion paths:
 
 ### Receipts
 
-Each stream produces a receipt with:
+Each stream produces an in-memory `StreamReceipt` with:
 
 * `produced`, `committed`, `consumed`
-* `estimated_prevented`
+* `max_tokens` (when configured) and `produced_at_abort`
+* `estimated_prevented`: `max(0, max_tokens - produced_at_abort)` on abort when `max_tokens` is known (`0` on completion; `None` when `max_tokens` is unknown)
+* `prevented_lower_bound`: `max(0, produced - committed)` on abort when `max_tokens` is unknown (`0` on completion; `None` when `max_tokens` is set)
 * cancel reason/category
-* lifecycle timestamps
+* lifecycle timestamps (`started_at`, `cancel_requested_at`, `accounting_cutoff_at`, `finalized_at`)
 
-Receipts are persisted as append-only JSONL records in the example app.
+Receipts are persisted on a best-effort basis as append-only JSONL records in the example app (not cryptographically immutable).
 
 ### Intended Users
 

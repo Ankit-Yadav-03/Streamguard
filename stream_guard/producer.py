@@ -1,7 +1,6 @@
 import asyncio
 from typing import Protocol, Union
 from dataclasses import dataclass
-from enum import Enum, auto
 
 
 
@@ -24,12 +23,6 @@ class ClientProducer(Protocol):
         cancel_event: asyncio.Event,
     ) -> None:
         ...
-
-
-class ProducerEventType(Enum):
-    TOKEN = auto()
-    DONE = auto()
-    ABORTED = auto()
 
 
 @dataclass(frozen=True)
@@ -138,23 +131,3 @@ class ProducerAdapter:
             if not producer_task.done():
                 producer_task.cancel()
                 await asyncio.gather(producer_task, return_exceptions=True)
-
-
-class SampleProducer:
-    """
-    Simple demo producer.
-
-    Emits numbered tokens until cancelled.
-    """
-
-    async def run(
-        self,
-        *,
-        out,
-        cancel_event: asyncio.Event,
-    ) -> None:
-        i = 0
-        while not cancel_event.is_set():
-            await out(f"token-{i}")
-            i += 1
-            await asyncio.sleep(0.01)
