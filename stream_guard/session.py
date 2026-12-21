@@ -157,13 +157,12 @@ class StreamSession:
 
 
     def _abort(self, *, reason: str, category: CancelCategory) -> None:
-        streams_aborted.labels(category=category.value).inc()
-        active_streams.dec()
-
         if self._state is not TerminalState.RUNNING:
             return
 
         self._state = TerminalState.ABORTED
+        streams_aborted.labels(category=category.value).inc()
+        active_streams.dec()
         self._cancel_reason = reason
         self._cancel_category = category
         self._accounting_cutoff_at = time.time()
