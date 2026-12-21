@@ -2,6 +2,7 @@ import asyncio
 from enum import Enum, auto
 from dataclasses import dataclass
 
+from stream_guard.cancellable_queue import cancellable_get
 from stream_guard.producer import (
     ProducerEvent,
     ProducerToken,
@@ -12,7 +13,7 @@ from stream_guard.chunk_writer import ChunkWriter
 from stream_guard.observability.metrics import (
     tokens_committed,
     tokens_consumed,
-) 
+)
 
 
 # ============================================================
@@ -54,6 +55,16 @@ class _Accounting:
 class Dispatcher:
     """
     Protocol-authoritative dispatcher with accounting hooks.
+
+    Buffering bounds:
+    - speculative buffer: at most ``speculative_buffer_limit`` tokens; payload
+      bytes are checked against ``max_buffer_bytes`` before pulling the next
+      event, so a single token may overshoot the byte limit by at most that
+      token's UTF-8 payload size.
+    - committed-but-unacked tokens: at most ``max_inflight_commits``.
+    - when no more buffer/in-flight capacity is available the dispatcher waits
+      for consumer ACKs instead of pulling more events; the bounded event queue
+      then blocks the producer.
     """
 
     def __init__(
@@ -65,7 +76,15 @@ class Dispatcher:
         cancel_event: asyncio.Event,
         speculative_buffer_limit: int,
         max_inflight_commits: int,
+        max_buffer_bytes: int = 1_000_000,
     ):
+        if speculative_buffer_limit < 1:
+            raise ValueError("speculative_buffer_limit must be >= 1")
+        if max_inflight_commits < 1:
+            raise ValueError("max_inflight_commits must be >= 1")
+        if max_buffer_bytes < 1:
+            raise ValueError("max_buffer_bytes must be >= 1")
+
         self._state = DispatcherState.INIT
         self._event_q = event_q
         self._writer = writer
@@ -73,9 +92,11 @@ class Dispatcher:
         self._cancel_event = cancel_event
 
         self._buffer: list[str] = []
+        self._buffer_bytes = 0
         self._unread_committed = 0
 
         self._spec_limit = speculative_buffer_limit
+        self._max_buffer_bytes = max_buffer_bytes
         self._max_inflight = max_inflight_commits
 
         self._accounting = _Accounting()
@@ -89,43 +110,106 @@ class Dispatcher:
     async def run(self) -> None:
         self._enter(DispatcherState.STREAMING)
 
-        while self._state not in (
-            DispatcherState.COMPLETED,
-            DispatcherState.ABORTED,
-        ):
-            if self._cancel_event.is_set():
+        try:
+            while self._state not in (
+                DispatcherState.COMPLETED,
+                DispatcherState.ABORTED,
+            ):
+                if self._cancel_event.is_set():
+                    self._enter(DispatcherState.ABORTED)
+                    break
+
+                if self._state == DispatcherState.STREAMING:
+                    await self._streaming_step()
+
+                elif self._state == DispatcherState.FINALIZING:
+                    await self._finalize()
+                    if self._cancel_event.is_set():
+                        self._enter(DispatcherState.ABORTED)
+                        break
+                    self._enter(DispatcherState.DRAINING)
+
+                elif self._state == DispatcherState.DRAINING:
+                    await self._drain_step()
+
+                elif self._state == DispatcherState.COMPLETING:
+                    await self._emit_eos()
+                    self._enter(DispatcherState.COMPLETED)
+
+                else:
+                    raise RuntimeError(f"Invalid dispatcher state {self._state}")
+        except asyncio.CancelledError:
+            if self._cancel_event.is_set() and self._state not in (
+                DispatcherState.COMPLETED,
+                DispatcherState.ABORTED,
+            ):
                 self._enter(DispatcherState.ABORTED)
-                break
-
-            if self._state == DispatcherState.STREAMING:
-                await self._streaming_step()
-
-            elif self._state == DispatcherState.FINALIZING:
-                await self._finalize()
-                self._enter(DispatcherState.DRAINING)
-
-            elif self._state == DispatcherState.DRAINING:
-                await self._drain_step()
-
-            elif self._state == DispatcherState.COMPLETING:
-                await self._emit_eos()
-                self._enter(DispatcherState.COMPLETED)
-
             else:
-                raise RuntimeError(f"Invalid dispatcher state {self._state}")
+                raise
 
+        # Tokens already delivered to the consumer have their ACKs queued;
+        # fold them into accounting even when the stream aborted.
+        self._apply_acks_nowait()
         self._assert_invariants()
+
+
+    # ========================================================
+    # Queue helpers (cancellation-aware waits)
+    # ========================================================
+
+    async def _next_event(self) -> ProducerEvent:
+        if not self._event_q.empty():
+            event = self._event_q.get_nowait()
+        else:
+            event = await cancellable_get(
+                queue=self._event_q,
+                cancel_event=self._cancel_event,
+            )
+        self._event_q.task_done()
+        return event
+
+    async def _next_ack(self) -> int:
+        if not self._ack_q.empty():
+            n = self._ack_q.get_nowait()
+        else:
+            n = await cancellable_get(
+                queue=self._ack_q,
+                cancel_event=self._cancel_event,
+            )
+        self._ack_q.task_done()
+        return n
 
 
     # ========================================================
     # FSM Steps
     # ========================================================
 
-    async def _streaming_step(self) -> None:
-        await self._apply_acks(non_blocking=True)
+    def _buffer_at_limit(self) -> bool:
+        return (
+            len(self._buffer) >= self._spec_limit
+            or self._buffer_bytes >= self._max_buffer_bytes
+        )
 
-        event = await self._event_q.get()
-        self._event_q.task_done()
+    async def _streaming_step(self) -> None:
+        self._apply_acks_nowait()
+
+        # Buffer is full and committed/unacked tokens are at the in-flight
+        # limit: do not pull more producer events until the consumer ACKs.
+        while (
+            self._buffer_at_limit()
+            and self._unread_committed >= self._max_inflight
+        ):
+            if self._cancel_event.is_set():
+                return
+            n = await self._next_ack()
+            self._on_consume(n)
+
+        await self._maybe_commit_streaming()
+        if self._buffer_at_limit():
+            # Nothing else can be committed yet; loop will wait for ACKs.
+            return
+
+        event = await self._next_event()
 
         if isinstance(event, ProducerToken):
             self._on_token(event)
@@ -144,15 +228,26 @@ class Dispatcher:
 
 
     async def _finalize(self) -> None:
-        if self._buffer:
-            await self._commit(len(self._buffer))
+        # Commit every remaining buffered token while respecting the
+        # max-inflight bound; wait for consumer ACKs if the pipeline is full.
+        while self._buffer:
+            if self._cancel_event.is_set():
+                return
+            self._apply_acks_nowait()
+            room = self._max_inflight - self._unread_committed
+            if room <= 0:
+                n = await self._next_ack()
+                self._on_consume(n)
+                continue
+            await self._commit(min(len(self._buffer), room))
 
 
     async def _drain_step(self) -> None:
-        await self._apply_acks(non_blocking=False)
-
-        if self._accounting.consumed == self._accounting.committed:
-            self._enter(DispatcherState.COMPLETING)
+        self._apply_acks_nowait()
+        while self._accounting.consumed < self._accounting.committed:
+            n = await self._next_ack()
+            self._on_consume(n)
+        self._enter(DispatcherState.COMPLETING)
 
 
     # ========================================================
@@ -162,11 +257,12 @@ class Dispatcher:
     def _on_token(self, event: ProducerToken) -> None:
         self._accounting.produced += 1
         self._buffer.append(event.value)
+        self._buffer_bytes += len(event.value.encode("utf-8"))
 
 
     async def _maybe_commit_streaming(self) -> None:
         if (
-            len(self._buffer) >= self._spec_limit
+            self._buffer_at_limit()
             and self._unread_committed < self._max_inflight
         ):
             to_commit = min(
@@ -179,6 +275,9 @@ class Dispatcher:
     async def _commit(self, n: int) -> None:
         chunks = self._buffer[:n]
         del self._buffer[:n]
+        self._buffer_bytes -= sum(
+            len(chunk.encode("utf-8")) for chunk in chunks
+        )
 
         await self._writer.write_committed(chunks)
 
@@ -187,14 +286,10 @@ class Dispatcher:
 
         tokens_committed.inc(n)
 
-    async def _apply_acks(self, *, non_blocking: bool) -> None:
-        if non_blocking:
-            while not self._ack_q.empty():
-                n = self._ack_q.get_nowait()
-                self._ack_q.task_done()
-                self._on_consume(n)
-        else:
-            n = await self._ack_q.get()
+
+    def _apply_acks_nowait(self) -> None:
+        while not self._ack_q.empty():
+            n = self._ack_q.get_nowait()
             self._ack_q.task_done()
             self._on_consume(n)
 
@@ -206,6 +301,7 @@ class Dispatcher:
             raise RuntimeError("Consumed more than committed")
 
         tokens_consumed.inc()
+
 
     # ========================================================
     # EOS
@@ -259,7 +355,10 @@ class Dispatcher:
                 DispatcherState.COMPLETING,
                 DispatcherState.ABORTED,
             },
-            DispatcherState.COMPLETING: {DispatcherState.COMPLETED},
+            DispatcherState.COMPLETING: {
+                DispatcherState.COMPLETED,
+                DispatcherState.ABORTED,
+            },
         }
 
         if old in legal and new in legal[old]:
@@ -279,3 +378,8 @@ class Dispatcher:
         a = self._accounting
         if not (a.produced >= a.committed >= a.consumed):
             raise RuntimeError(f"Accounting invariant violated: {a}")
+        if self._unread_committed != a.committed - a.consumed:
+            raise RuntimeError(
+                "In-flight accounting mismatch: "
+                f"{self._unread_committed} != {a.committed - a.consumed}"
+            )

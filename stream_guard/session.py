@@ -40,7 +40,15 @@ class StreamSession:
         speculative_buffer_limit: int,
         max_inflight_commits: int,
         timeout_seconds: Optional[float] = None,
+        max_buffer_bytes: int = 1_000_000,
     ):
+        if speculative_buffer_limit < 1:
+            raise ValueError("speculative_buffer_limit must be >= 1")
+        if max_inflight_commits < 1:
+            raise ValueError("max_inflight_commits must be >= 1")
+        if max_buffer_bytes < 1:
+            raise ValueError("max_buffer_bytes must be >= 1")
+
         self.stream_id = uuid.uuid4().hex
 
         self._state = TerminalState.RUNNING
@@ -52,9 +60,11 @@ class StreamSession:
         self._cancel_category: Optional[CancelCategory] = None
         self._accounting_cutoff_at: Optional[float] = None
 
-        self._producer_event_q = asyncio.Queue()
-        self._ack_q = asyncio.Queue()
+        self._producer_event_q = asyncio.Queue(maxsize=speculative_buffer_limit)
+        self._ack_q = asyncio.Queue(maxsize=max_inflight_commits)
         self._consumer_event_q = asyncio.Queue()
+
+        writer.set_max_queue_size(max_inflight_commits)
 
         self._producer_adapter = ProducerAdapter(producer)
 
@@ -65,11 +75,12 @@ class StreamSession:
             cancel_event=self._cancel_event,
             speculative_buffer_limit=speculative_buffer_limit,
             max_inflight_commits=max_inflight_commits,
+            max_buffer_bytes=max_buffer_bytes,
         )
 
         self.handle = StreamHandle(
             stream_id=self.stream_id,
-            committed_q=writer._committed_q,
+            committed_q=writer.committed_q,
             ack_q=self._ack_q,
             consumer_event_q=self._consumer_event_q,
             cancel_event=self._cancel_event,

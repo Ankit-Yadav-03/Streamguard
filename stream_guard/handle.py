@@ -4,6 +4,7 @@ from enum import Enum, auto
 from typing import Optional
 
 from stream_guard.eos_protocol import EOS
+from stream_guard.cancellable_queue import cancellable_get
 
 
 # ============================================================
@@ -95,7 +96,21 @@ class StreamHandle:
             )
             raise asyncio.CancelledError("Stream cancelled")
 
-        item = await self._committed_q.get()
+        try:
+            if not self._committed_q.empty():
+                item = self._committed_q.get_nowait()
+            else:
+                item = await cancellable_get(
+                    queue=self._committed_q,
+                    cancel_event=self._cancel_event,
+                )
+        except asyncio.CancelledError:
+            if self._cancel_event.is_set() and not self._eos_seen:
+                await self._consumer_event_q.put(
+                    ConsumerCancelled(reason="cancelled_before_eos")
+                )
+            raise asyncio.CancelledError("Stream cancelled")
+
         self._committed_q.task_done()
 
         # ----------------------------------------------------
