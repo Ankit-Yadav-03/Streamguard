@@ -1,0 +1,17 @@
+{
+  "streams": 50,
+  "tokens_per_stream": 200,
+  "elapsed_s": 0.5652,
+  "total_tokens": 10000,
+  "throughput_tokens_per_s": 17691.6,
+  "throughput_streams_per_s": 88.46,
+  "streams_completed_ok": 50,
+  "active_streams_gauge": 0.0,
+  "leaked_active_streams": 0.0,
+  "pending_asyncio_tasks_after_settle": 0,
+  "rss_before_mb": 37.99,
+  "rss_after_mb": 39.02,
+  "peak_rss_mb": 39.02,
+  "peak_rss_delta_mb": 1.03,
+  "peak_rss_delta_kb_per_stream": 21.12
+}

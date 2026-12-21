@@ -1,0 +1,712 @@
+{
+  "model": "qwen2.5:3b",
+  "base_url": "http://127.0.0.1:11434",
+  "prompt": "Write three short sentences about the ocean.",
+  "trials": 10,
+  "payload_for_direct": {
+    "model": "qwen2.5:3b",
+    "prompt": "Write three short sentences about the ocean.",
+    "stream": true
+  },
+  "configs": {
+    "direct": "aiohttp direct POST /api/generate streaming, payload identical to OllamaProducer",
+    "streamguard_app_config": "speculative_buffer_limit=8, max_inflight_commits=16 (example/app.py:63-64)",
+    "streamguard_low_latency_config": "speculative_buffer_limit=1, max_inflight_commits=16"
+  },
+  "runs": {
+    "direct": [
+      {
+        "ttft_ms": 49.8531000012008,
+        "stream_done_ms": 968.8266000011936,
+        "tokens": 65,
+        "gaps": {
+          "mean_ms": 14.0852,
+          "p50_ms": 13.9468,
+          "p95_ms": 14.9207,
+          "max_ms": 16.3608
+        },
+        "text": "The vast expanse of the ocean stretches as far as the eye can see, its surface often reflecting the colors of the sky. Waves continuously crash onto the shore, each one carrying secrets from the depths of the ocean. Sailors navigate through treacherous waters, always vigilant and prepared for the unpredictable nature of the sea.",
+        "trial": 0
+      },
+      {
+        "ttft_ms": 43.14100000010512,
+        "stream_done_ms": 843.9214000009088,
+        "tokens": 57,
+        "gaps": {
+          "mean_ms": 14.0055,
+          "p50_ms": 13.9775,
+          "p95_ms": 14.2708,
+          "max_ms": 14.6354
+        },
+        "text": "The ocean is vast and home to countless marine creatures, from tiny planktons to majestic whales. Its waters absorb carbon dioxide, playing a crucial role in regulating Earth's climate. Sailors often rely on the horizon and ocean colors to navigate, a skill that has been used for centuries.",
+        "trial": 1
+      },
+      {
+        "ttft_ms": 49.18390000057116,
+        "stream_done_ms": 808.8108000010834,
+        "tokens": 54,
+        "gaps": {
+          "mean_ms": 14.0178,
+          "p50_ms": 14.0248,
+          "p95_ms": 14.2465,
+          "max_ms": 14.43
+        },
+        "text": "The ocean is vast and home to a myriad of marine life forms, from tiny plankton to majestic whales. It plays a crucial role in regulating the Earth's climate and weather patterns. Every coastline is unique, with the ocean's influence shaping the landscape and local ecosystems.",
+        "trial": 2
+      },
+      {
+        "ttft_ms": 45.990599999640835,
+        "stream_done_ms": 737.8542999995261,
+        "tokens": 49,
+        "gaps": {
+          "mean_ms": 14.0624,
+          "p50_ms": 14.0356,
+          "p95_ms": 14.5738,
+          "max_ms": 15.0603
+        },
+        "text": "The ocean is vast and holds many mysteries beneath its surface. Sunlight barely penetrates the deep ocean, creating a world of perpetual twilight. Seashells found on the beach are often the remains of creatures that lived in the ocean's depths.",
+        "trial": 3
+      },
+      {
+        "ttft_ms": 49.59899999994377,
+        "stream_done_ms": 783.9820000008331,
+        "tokens": 52,
+        "gaps": {
+          "mean_ms": 14.0691,
+          "p50_ms": 14.0419,
+          "p95_ms": 14.3684,
+          "max_ms": 14.4555
+        },
+        "text": "The ocean is vast and home to a multitude of fascinating marine life forms. Its waters have a calming effect on many people, offering a place of peace and relaxation. Sailors have long relied on the ocean for travel and trade, connecting distant lands and cultures.",
+        "trial": 4
+      },
+      {
+        "ttft_ms": 45.84979999890493,
+        "stream_done_ms": 1008.1488999985595,
+        "tokens": 68,
+        "gaps": {
+          "mean_ms": 14.0659,
+          "p50_ms": 14.0053,
+          "p95_ms": 14.5517,
+          "max_ms": 14.7989
+        },
+        "text": "The ocean is vast and full of mysteries, from the depths of the Mariana Trench to the vast expanses of open water. Coral reefs in the ocean provide homes for countless species of fish and other marine life. Sunlight can only penetrate a few hundred meters into the ocean, creating unique underwater ecosystems that are crucial for marine life.",
+        "trial": 5
+      },
+      {
+        "ttft_ms": 50.149799999417155,
+        "stream_done_ms": 1040.2434000006906,
+        "tokens": 70,
+        "gaps": {
+          "mean_ms": 14.1074,
+          "p50_ms": 14.042,
+          "p95_ms": 14.5181,
+          "max_ms": 14.7697
+        },
+        "text": "The ocean is home to countless marine creatures, from tiny plankton to majestic whales. Its vastness covers about 71% of our planet's surface, making it one of the most significant bodies of water on Earth. Glistening with shades of blue and green, the ocean's surface shimmers under the sun's rays, creating breathtaking scenes.",
+        "trial": 6
+      },
+      {
+        "ttft_ms": 45.04529999940132,
+        "stream_done_ms": 988.6714999993274,
+        "tokens": 67,
+        "gaps": {
+          "mean_ms": 14.0342,
+          "p50_ms": 14.0238,
+          "p95_ms": 14.2962,
+          "max_ms": 14.3594
+        },
+        "text": "The ocean is vast and home to an incredible variety of marine life, from tiny plankton to magnificent whales. It plays a crucial role in regulating the Earth's climate, helping to moderate temperatures around the globe. Despite its vastness, the ocean is facing threats such as pollution and overfishing, which can affect its delicate balance.",
+        "trial": 7
+      },
+      {
+        "ttft_ms": 45.34539999986009,
+        "stream_done_ms": 918.2555999996111,
+        "tokens": 62,
+        "gaps": {
+          "mean_ms": 14.033,
+          "p50_ms": 13.9932,
+          "p95_ms": 14.477,
+          "max_ms": 14.9985
+        },
+        "text": "The ocean is vast and home to a myriad of creatures, from playful dolphins to majestic whales. Its waves can be gentle, caressing the shore, or fierce and powerful, creating awe-inspiring tidal waves. Sunlight dancing on the ocean surface creates breathtakingly beautiful, shimmering patterns of light and color.",
+        "trial": 8
+      },
+      {
+        "ttft_ms": 43.229799999608076,
+        "stream_done_ms": 1068.8345999988087,
+        "tokens": 73,
+        "gaps": {
+          "mean_ms": 14.0138,
+          "p50_ms": 13.969,
+          "p95_ms": 14.3765,
+          "max_ms": 14.5529
+        },
+        "text": "The ocean is vast and full of mysteries, from its depths where sunlight never reaches to its surface where winds sculpt waves. It plays a crucial role in regulating Earth's climate and weather patterns, affecting our daily lives in many ways. Seafaring cultures around the world have long admired and respected the ocean, inspiring art, literature, and the development of maritime skills.",
+        "trial": 9
+      }
+    ],
+    "streamguard_spec8": [
+      {
+        "ttft_ms": 155.55899999890244,
+        "stream_done_ms": 849.2241999992984,
+        "last_token_ms": 832.6617999991868,
+        "tokens": 56,
+        "gaps": {
+          "mean_ms": 12.311,
+          "p50_ms": 0.0015,
+          "p95_ms": 112.7378,
+          "max_ms": 113.9575
+        },
+        "text": "The ocean is vast and contains more mysteries than we have explored yet. Sunlight can penetrate about 200 meters in the ocean, creating unique underwater ecosystems. Seashells, found on beaches, are often the remains of creatures that have lived in the ocean's depths.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 56,
+          "committed": 56,
+          "consumed": 56,
+          "estimated_prevented": 0
+        },
+        "trial": 0
+      },
+      {
+        "ttft_ms": 143.0882999993628,
+        "stream_done_ms": 837.8538999986631,
+        "last_token_ms": 820.9320999994816,
+        "tokens": 56,
+        "gaps": {
+          "mean_ms": 12.3244,
+          "p50_ms": 0.0013,
+          "p95_ms": 112.8086,
+          "max_ms": 115.0053
+        },
+        "text": "The ocean is home to a vast array of marine life forms, from tiny plankton to majestic whales. Waves crash onto the shore, their rhythmic motion a soothing soundtrack for many coastal towns. Exploring the ocean depths reveals unique ecosystems that are as mysterious as they are beautiful.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 56,
+          "committed": 56,
+          "consumed": 56,
+          "estimated_prevented": 0
+        },
+        "trial": 1
+      },
+      {
+        "ttft_ms": 142.72759999948903,
+        "stream_done_ms": 704.6716999993805,
+        "last_token_ms": 704.6386000001803,
+        "tokens": 47,
+        "gaps": {
+          "mean_ms": 12.2155,
+          "p50_ms": 0.0013,
+          "p95_ms": 112.194,
+          "max_ms": 113.7434
+        },
+        "text": "The ocean is vast and holds countless mysteries beneath its waves. Sunlight dancing on the surface creates mesmerizing patterns of light and shadow. Explorers from all over the world are drawn to the ocean, eager to discover its wonders.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 47,
+          "committed": 47,
+          "consumed": 47,
+          "estimated_prevented": 0
+        },
+        "trial": 2
+      },
+      {
+        "ttft_ms": 139.47000000007392,
+        "stream_done_ms": 923.7069999999221,
+        "last_token_ms": 923.6810000002151,
+        "tokens": 63,
+        "gaps": {
+          "mean_ms": 12.6486,
+          "p50_ms": 0.0014,
+          "p95_ms": 111.7642,
+          "max_ms": 114.091
+        },
+        "text": "The ocean stretches endlessly, a vast and mysterious body of water that plays a crucial role in regulating the Earth's climate. Dolphins and whales navigate its depths and open waters, showcasing the incredible biodiversity of the seas. Sunlight filters through the ocean's surface, creating beautiful underwater landscapes that attract a myriad of marine life.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 63,
+          "committed": 63,
+          "consumed": 63,
+          "estimated_prevented": 0
+        },
+        "trial": 3
+      },
+      {
+        "ttft_ms": 144.77520000036748,
+        "stream_done_ms": 946.0464000003412,
+        "last_token_ms": 930.2083000002312,
+        "tokens": 64,
+        "gaps": {
+          "mean_ms": 12.4672,
+          "p50_ms": 0.0013,
+          "p95_ms": 112.3174,
+          "max_ms": 112.7272
+        },
+        "text": "The ocean is home to thousands of species of marine life, from tiny planktons to majestic whales. The vast expanse of the ocean plays a crucial role in regulating the Earth's climate and weather patterns. Diverse cultures around the world have a deep connection to the ocean, often incorporating it into their mythology and art.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 64,
+          "committed": 64,
+          "consumed": 64,
+          "estimated_prevented": 0
+        },
+        "trial": 4
+      },
+      {
+        "ttft_ms": 145.1591000004555,
+        "stream_done_ms": 1007.0829000014783,
+        "last_token_ms": 1007.0561000011367,
+        "tokens": 68,
+        "gaps": {
+          "mean_ms": 12.8641,
+          "p50_ms": 0.0014,
+          "p95_ms": 112.3389,
+          "max_ms": 113.2469
+        },
+        "text": "The ocean is home to a vast array of marine life forms, from tiny plankton to magnificent whales. Its vast expanse covers about 71% of our planet and plays a crucial role in regulating the Earth's climate. The ocean's surface is often painted in shades of blue, reflecting the calm and serene beauty that it holds.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 68,
+          "committed": 68,
+          "consumed": 68,
+          "estimated_prevented": 0
+        },
+        "trial": 5
+      },
+      {
+        "ttft_ms": 144.37910000015108,
+        "stream_done_ms": 852.556600000753,
+        "last_token_ms": 852.5389999995241,
+        "tokens": 57,
+        "gaps": {
+          "mean_ms": 12.6457,
+          "p50_ms": 0.0014,
+          "p95_ms": 112.7464,
+          "max_ms": 114.4798
+        },
+        "text": "The ocean is vast and full of mysteries, with depths that no one has fully explored. Sunlight barely penetrates the surface of the ocean, creating a world of bioluminescence in its darkest depths. Along its shores, countless marine creatures thrive, forming intricate and vital ecosystems.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 57,
+          "committed": 57,
+          "consumed": 57,
+          "estimated_prevented": 0
+        },
+        "trial": 6
+      },
+      {
+        "ttft_ms": 142.86649999849033,
+        "stream_done_ms": 710.5174999996962,
+        "last_token_ms": 710.4775999996491,
+        "tokens": 47,
+        "gaps": {
+          "mean_ms": 12.3394,
+          "p50_ms": 0.0014,
+          "p95_ms": 112.8428,
+          "max_ms": 116.4945
+        },
+        "text": "The ocean is vast and contains more water than all the land combined. Seagulls glide over the waves, creating a serene and awe-inspiring sight. Dolphins playfully swim alongside the ships, adding to the magic of the ocean.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 47,
+          "committed": 47,
+          "consumed": 47,
+          "estimated_prevented": 0
+        },
+        "trial": 7
+      },
+      {
+        "ttft_ms": 143.16409999992175,
+        "stream_done_ms": 989.9461000004521,
+        "last_token_ms": 989.9102999988827,
+        "tokens": 67,
+        "gaps": {
+          "mean_ms": 12.8295,
+          "p50_ms": 0.0014,
+          "p95_ms": 112.5866,
+          "max_ms": 113.8888
+        },
+        "text": "The ocean is vast and full of mysteries, from hidden underwater caves to deep-sea creatures we've barely begun to understand. Its waters are also teeming with life, from tiny plankton to majestic whales. The ocean's beauty is often best seen from a boat, with the vastness of its horizon stretching endlessly in every direction.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 67,
+          "committed": 67,
+          "consumed": 67,
+          "estimated_prevented": 0
+        },
+        "trial": 8
+      },
+      {
+        "ttft_ms": 143.93359999849054,
+        "stream_done_ms": 961.6376999983913,
+        "last_token_ms": 961.6198999992775,
+        "tokens": 65,
+        "gaps": {
+          "mean_ms": 12.7763,
+          "p50_ms": 0.0014,
+          "p95_ms": 112.3099,
+          "max_ms": 112.8689
+        },
+        "text": "The ocean is vast and full of mysteries, from towering waves to gentle currents. It plays a crucial role in regulating the Earth's climate and is home to an incredible array of marine life. Every time I stand at the edge of the ocean, I am filled with a sense of awe and wonder at its beauty and power.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 65,
+          "committed": 65,
+          "consumed": 65,
+          "estimated_prevented": 0
+        },
+        "trial": 9
+      }
+    ],
+    "streamguard_spec1": [
+      {
+        "ttft_ms": 43.72789999979432,
+        "stream_done_ms": 851.7040000006091,
+        "last_token_ms": 835.60320000106,
+        "tokens": 57,
+        "gaps": {
+          "mean_ms": 14.1406,
+          "p50_ms": 14.0921,
+          "p95_ms": 14.5991,
+          "max_ms": 14.7408
+        },
+        "text": "The ocean is vast and home to countless marine creatures, from tiny plankton to majestic whales. It plays a crucial role in regulating the Earth's climate and weather patterns. Every time you look out at the ocean, you're witnessing one of the largest and oldest features on our planet.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 57,
+          "committed": 57,
+          "consumed": 57,
+          "estimated_prevented": 0
+        },
+        "trial": 0
+      },
+      {
+        "ttft_ms": 47.71690000052331,
+        "stream_done_ms": 908.5417000005691,
+        "last_token_ms": 891.5567000003648,
+        "tokens": 61,
+        "gaps": {
+          "mean_ms": 14.064,
+          "p50_ms": 14.0169,
+          "p95_ms": 14.3707,
+          "max_ms": 14.5299
+        },
+        "text": "The ocean is home to countless species of marine life, from tiny plankton to magnificent whales. It plays a crucial role in regulating the Earth's climate and weather patterns. Every time we see a wave crash against the shore, we are witnessing a powerful testament to the vastness and power of the ocean.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 61,
+          "committed": 61,
+          "consumed": 61,
+          "estimated_prevented": 0
+        },
+        "trial": 1
+      },
+      {
+        "ttft_ms": 45.86399999971036,
+        "stream_done_ms": 1068.0252999991353,
+        "last_token_ms": 1051.270800000566,
+        "tokens": 73,
+        "gaps": {
+          "mean_ms": 13.964,
+          "p50_ms": 13.9276,
+          "p95_ms": 14.2716,
+          "max_ms": 14.9988
+        },
+        "text": "The ocean stretches endlessly, its vastness inspiring both awe and curiosity in those who dare to explore its depths. Sunlight dancing upon the ocean's surface creates mesmerizing patterns that change with every wave. From the vibrant coral reefs teeming with marine life to the serene glassy calm after a storm, the ocean showcases the beauty of nature in its most dynamic forms.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 73,
+          "committed": 73,
+          "consumed": 73,
+          "estimated_prevented": 0
+        },
+        "trial": 2
+      },
+      {
+        "ttft_ms": 46.82199999842851,
+        "stream_done_ms": 970.1361999996152,
+        "last_token_ms": 953.3320999998978,
+        "tokens": 66,
+        "gaps": {
+          "mean_ms": 13.9463,
+          "p50_ms": 13.9298,
+          "p95_ms": 14.2662,
+          "max_ms": 14.5839
+        },
+        "text": "The ocean is vast and home to countless marine life forms, from tiny plankton to majestic whales. It plays a crucial role in regulating the Earth's climate, influencing weather patterns and sea levels. At night, the ocean can be eerily still, with just the sound of waves gently lapping the shore providing a soothing backdrop.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 66,
+          "committed": 66,
+          "consumed": 66,
+          "estimated_prevented": 0
+        },
+        "trial": 3
+      },
+      {
+        "ttft_ms": 44.47189999882539,
+        "stream_done_ms": 985.7185000000754,
+        "last_token_ms": 969.6243999987928,
+        "tokens": 67,
+        "gaps": {
+          "mean_ms": 14.0175,
+          "p50_ms": 13.9823,
+          "p95_ms": 14.2875,
+          "max_ms": 14.4062
+        },
+        "text": "The ocean is vast and home to countless marine life forms, from tiny plankton to magnificent whales. Its waters are a breathtaking blend of blues, transitioning from deep indigo to lighter shades of blue as you move towards the horizon. Sunlight often creates stunning natural phenomena like the mirage-like phenomenon known as the ocean's twilight zone.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 67,
+          "committed": 67,
+          "consumed": 67,
+          "estimated_prevented": 0
+        },
+        "trial": 4
+      },
+      {
+        "ttft_ms": 45.64429999845743,
+        "stream_done_ms": 1269.143299999996,
+        "last_token_ms": 1252.869299998565,
+        "tokens": 87,
+        "gaps": {
+          "mean_ms": 14.0375,
+          "p50_ms": 14.0067,
+          "p95_ms": 14.4336,
+          "max_ms": 14.6184
+        },
+        "text": "The vast ocean covers over 70% of our planet's surface and plays a crucial role in regulating the Earth's climate. Sunlight filters through the waves, supporting a rich array of marine life that includes colorful coral reefs and diverse fish species. Seagulls often soar above the ocean, their wings cutting through the salty air, while fishermen set their nets at the water's edge, connecting with the ancient rhythms of the sea.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 87,
+          "committed": 87,
+          "consumed": 87,
+          "estimated_prevented": 0
+        },
+        "trial": 5
+      },
+      {
+        "ttft_ms": 42.88559999986319,
+        "stream_done_ms": 820.614199999909,
+        "last_token_ms": 803.8484999997308,
+        "tokens": 55,
+        "gaps": {
+          "mean_ms": 14.0919,
+          "p50_ms": 14.0465,
+          "p95_ms": 14.4394,
+          "max_ms": 14.5149
+        },
+        "text": "The ocean is vast and home to countless wonders, from towering waves to vibrant coral reefs. Its depths conceal mysterious creatures and geological formations that continue to surprise scientists. Sailors often find the ocean's vastness both awe-inspiring and challenging, requiring skill and endurance to navigate.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 55,
+          "committed": 55,
+          "consumed": 55,
+          "estimated_prevented": 0
+        },
+        "trial": 6
+      },
+      {
+        "ttft_ms": 47.41380000086792,
+        "stream_done_ms": 782.1884000004502,
+        "last_token_ms": 764.987900000051,
+        "tokens": 52,
+        "gaps": {
+          "mean_ms": 14.0701,
+          "p50_ms": 14.0311,
+          "p95_ms": 14.443,
+          "max_ms": 14.5955
+        },
+        "text": "The vast ocean stretches endlessly, connecting continents and shaping the very land we call home. Sunlight dances upon its surface, creating breathtaking patterns of light and shadow. Bioluminescent creatures light up the dark depths, adding to the ocean's mystery and wonder.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 52,
+          "committed": 52,
+          "consumed": 52,
+          "estimated_prevented": 0
+        },
+        "trial": 7
+      },
+      {
+        "ttft_ms": 46.053500000198255,
+        "stream_done_ms": 776.9162000004144,
+        "last_token_ms": 760.9680000005028,
+        "tokens": 52,
+        "gaps": {
+          "mean_ms": 14.0179,
+          "p50_ms": 14.0229,
+          "p95_ms": 14.2154,
+          "max_ms": 14.2847
+        },
+        "text": "The ocean is vast and blue, covering over 70% of our planet's surface. Seagulls soar above the waves, their cries echoing through the calm or stormy seas. Dolphins leap gracefully, playing and hunting in the cool, salty waters.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 52,
+          "committed": 52,
+          "consumed": 52,
+          "estimated_prevented": 0
+        },
+        "trial": 8
+      },
+      {
+        "ttft_ms": 38.400600000386476,
+        "stream_done_ms": 701.7899999991641,
+        "last_token_ms": 685.3381000000809,
+        "tokens": 47,
+        "gaps": {
+          "mean_ms": 14.0639,
+          "p50_ms": 14.0213,
+          "p95_ms": 14.3455,
+          "max_ms": 14.4925
+        },
+        "text": "The ocean is vast and full of mysteries, from towering waves to calm blue waters. Sunlight dancing on the surface creates a breathtaking display of colors and patterns. Explorers have only scratched the surface of understanding its depths and wildlife.",
+        "receipt": {
+          "cancel_reason": "completed",
+          "produced": 47,
+          "committed": 47,
+          "consumed": 47,
+          "estimated_prevented": 0
+        },
+        "trial": 9
+      }
+    ]
+  },
+  "aggregate": {
+    "direct": {
+      "ttft_ms": {
+        "median": 45.9202,
+        "mean": 46.7388,
+        "min": 43.141,
+        "max": 50.1498
+      },
+      "stream_done_ms": {
+        "median": 943.5411,
+        "mean": 916.7549,
+        "min": 737.8543,
+        "max": 1068.8346
+      },
+      "tokens": {
+        "median": 63.5,
+        "mean": 61.7,
+        "min": 49,
+        "max": 73
+      },
+      "mean_inter_token_ms": {
+        "median": 14.0483,
+        "mean": 14.0494,
+        "min": 14.0055,
+        "max": 14.1074
+      },
+      "p50_inter_token_ms": {
+        "median": 14.0145,
+        "mean": 14.006,
+        "min": 13.9468,
+        "max": 14.042
+      },
+      "p95_inter_token_ms": {
+        "median": 14.4268,
+        "mean": 14.46,
+        "min": 14.2465,
+        "max": 14.9207
+      }
+    },
+    "streamguard_spec8": {
+      "ttft_ms": {
+        "median": 143.5488,
+        "mean": 144.5122,
+        "min": 139.47,
+        "max": 155.559
+      },
+      "stream_done_ms": {
+        "median": 888.1318,
+        "mean": 878.3244,
+        "min": 704.6717,
+        "max": 1007.0829
+      },
+      "tokens": {
+        "median": 60.0,
+        "mean": 59.0,
+        "min": 47,
+        "max": 68
+      },
+      "mean_inter_token_ms": {
+        "median": 12.5564,
+        "mean": 12.5422,
+        "min": 12.2155,
+        "max": 12.8641
+      },
+      "p50_inter_token_ms": {
+        "median": 0.0014,
+        "mean": 0.0014,
+        "min": 0.0013,
+        "max": 0.0015
+      },
+      "p95_inter_token_ms": {
+        "median": 112.4627,
+        "mean": 112.4647,
+        "min": 111.7642,
+        "max": 112.8428
+      },
+      "overhead_vs_direct": {
+        "ttft_delta_ms": 97.6286,
+        "ttft_pct": 212.61,
+        "mean_inter_token_delta_ms": -1.4919,
+        "mean_inter_token_pct": -10.62
+      }
+    },
+    "streamguard_spec1": {
+      "ttft_ms": {
+        "median": 45.7541,
+        "mean": 44.9,
+        "min": 38.4006,
+        "max": 47.7169
+      },
+      "stream_done_ms": {
+        "median": 880.1229,
+        "mean": 913.4778,
+        "min": 701.79,
+        "max": 1269.1433
+      },
+      "tokens": {
+        "median": 59.0,
+        "mean": 61.7,
+        "min": 47,
+        "max": 87
+      },
+      "mean_inter_token_ms": {
+        "median": 14.0507,
+        "mean": 14.0414,
+        "min": 13.9463,
+        "max": 14.1406
+      },
+      "p50_inter_token_ms": {
+        "median": 14.0191,
+        "mean": 14.0077,
+        "min": 13.9276,
+        "max": 14.0921
+      },
+      "p95_inter_token_ms": {
+        "median": 14.3581,
+        "mean": 14.3672,
+        "min": 14.2154,
+        "max": 14.5991
+      },
+      "overhead_vs_direct": {
+        "ttft_delta_ms": -0.1661,
+        "ttft_pct": -0.36,
+        "mean_inter_token_delta_ms": 0.0024,
+        "mean_inter_token_pct": 0.02
+      }
+    }
+  },
+  "ollama_cancel_latency": {
+    "n": 30,
+    "definition": "time from session.cancel(client_disconnected) to OllamaProducer._producer_task completion (upstream aiohttp response closed)",
+    "p50_ms": 14.136,
+    "p95_ms": 14.577,
+    "p99_ms": 14.777,
+    "min_ms": 0.436,
+    "max_ms": 14.842,
+    "mean_ms": 11.171
+  }
+}

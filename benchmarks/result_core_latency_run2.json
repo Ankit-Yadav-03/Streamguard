@@ -1,0 +1,38 @@
+{
+  "cancel_signal": "StreamSession.cancel(reason='client_disconnected', category=USER) -- same call as example/app.py:88",
+  "cooperative_10ms_cadence": {
+    "n": 500,
+    "min_ms": 0.0558,
+    "p50_ms": 7.2139,
+    "p95_ms": 22.7262,
+    "p99_ms": 24.9549,
+    "max_ms": 25.282,
+    "mean_ms": 8.1638
+  },
+  "cooperative_100ms_cadence": {
+    "n": 200,
+    "min_ms": 0.0572,
+    "p50_ms": 47.1998,
+    "p95_ms": 107.2915,
+    "p99_ms": 113.7972,
+    "max_ms": 114.1116,
+    "mean_ms": 50.0477
+  },
+  "non_cooperative_ignore_cancel": {
+    "n": 200,
+    "observation_window_ms": 20.0,
+    "halted_without_shutdown": 0,
+    "post_cancel_tokens_generated_mean": 1298.09,
+    "post_cancel_tokens_generated_min": 794,
+    "post_cancel_tokens_generated_max": 3356,
+    "halt_latency_after_shutdown_ms": {
+      "n": 200,
+      "min_ms": 20.1131,
+      "p50_ms": 20.2858,
+      "p95_ms": 20.5593,
+      "p99_ms": 21.4568,
+      "max_ms": 22.8796,
+      "mean_ms": 20.3277
+    }
+  }
+}
