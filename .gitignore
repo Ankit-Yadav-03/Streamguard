@@ -4,5 +4,8 @@ __pycache__/
 .coverage
 *.egg-info/
 .venv/
+.venv*/
 models/
 tmp/
+build/
+dist/

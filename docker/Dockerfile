@@ -5,6 +5,7 @@ WORKDIR /app
 # Copy metadata
 COPY pyproject.toml .
 COPY README.md .
+COPY LICENSE .
 
 # Copy core library + examples
 COPY stream_guard ./stream_guard
