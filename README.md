@@ -1,128 +1,134 @@
-**StreamGuard**
-================
+# StreamGuard AsyncIO
 
-### Self-Hosted LLM Streaming Control Plane
+[![CI](https://github.com/Ankit-Yadav-03/Streamguard/actions/workflows/ci.yml/badge.svg)](https://github.com/Ankit-Yadav-03/Streamguard/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/streamguard-asyncio.svg)](https://pypi.org/project/streamguard-asyncio/)
+[![Python versions](https://img.shields.io/pypi/pyversions/streamguard-asyncio.svg)](https://pypi.org/project/streamguard-asyncio/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-#### Problem
+StreamGuard AsyncIO is an asyncio control layer for cancellable token streams. It coordinates producer cancellation, bounded buffering, downstream consumption, completion, and per-stream accounting. It does not generate model tokens and can be used with provider-specific adapters.
 
-LLM streaming systems often keep producing or forwarding tokens after users disconnect. That creates:
+This package is an in-process Python library. The included example application demonstrates HTTP, WebSocket, Prometheus, and Ollama integration.
 
-* Silent token burn
-* Buffer growth under slow consumers
-* Weak cancellation attribution
-* Hard-to-explain cost deltas after invoices arrive
+## Installation
 
-### What StreamGuard Is
+Core package:
 
-StreamGuard is a self-hosted stream lifecycle layer for token streaming systems. It:
+```powershell
+python -m pip install streamguard-asyncio
+```
 
-* Does not generate tokens
-* Coordinates token flow, cancellation, completion, and accounting
+Example application dependencies:
 
-You keep:
+```powershell
+python -m pip install "streamguard-asyncio[example]"
+```
 
-* Your infrastructure
-* Your API keys
-* Your models
-* Your data
+Python 3.11 or newer is required.
 
-### What StreamGuard Enforces
+## Quickstart
 
-At protocol level, StreamGuard is built to enforce:
+The following core example starts a session, consumes one token, cancels the stream, and prints its receipt:
 
-* Fast cancellation propagation through session, dispatcher, and `ProducerAdapter` (setting `cancel_event`, waking blocked queue reads, and cancelling/awaiting the producer task)
-* Bounded in-memory buffering (`speculative_buffer_limit`, `max_buffer_bytes` with at most one token overshoot, and `max_inflight_commits`) with explicit backpressure that blocks the producer when full
-* Explicit stream completion via EOS in non-abort paths
-* Accounting invariants (`produced >= committed >= consumed`)
-* Per-stream receipts with lifecycle timestamps and token counts
+```python
+import asyncio
 
-These properties are covered by unit/integration tests in this repo, including FastAPI endpoint tests (`/stream`, `/ws`, `/metrics`, `/metrics.json`) and local HTTP tests for the Ollama provider.
+from stream_guard.chunk_writer import ChunkWriter
+from stream_guard.receipt import CancelCategory
+from stream_guard.session import StreamSession
 
-### What StreamGuard Does Not Claim
 
-StreamGuard does not currently claim:
+class Producer:
+    async def run(self, *, out, cancel_event):
+        i = 0
+        while not cancel_event.is_set():
+            await out(f"token-{i}")
+            i += 1
+            await asyncio.sleep(0.01)
 
-* Universal provider-side billing guarantees
-* Cryptographic immutability of receipt files
-* Native production adapters for every provider out of the box
 
-### Architecture (High-Level)
+async def main():
+    session = StreamSession(
+        producer=Producer(),
+        writer=ChunkWriter(asyncio.Queue()),
+        speculative_buffer_limit=8,
+        max_inflight_commits=8,
+    )
+    session.start()
 
-StreamGuard separates responsibilities:
+    print(await session.handle.read())
+    session.cancel(reason="example_cancel", category=CancelCategory.USER)
+    receipt = await session.shutdown()
+    print(receipt)
 
-* Producer: emits tokens from your model/API
-* ProducerAdapter: enforces cancellation-aware emission semantics
-* Dispatcher: handles buffering, commit flow, and terminal transitions
-* Consumer handle: reads committed tokens and emits consumption events
-* Session: orchestrates lifecycle and final receipt accounting
 
-This separation is what makes behavior inspectable and testable.
+asyncio.run(main())
+```
 
-### Producer Contract
+## Producer contract
 
 A producer implements:
 
 ```python
-async def run(*, out, cancel_event) -> None:
+async def run(self, *, out, cancel_event):
     ...
 ```
 
-Rules:
+- Emit tokens by awaiting `out(token)`.
+- Observe `cancel_event` and return promptly when it is set.
+- Do not emit StreamGuard EOS values.
+- Do not manage accounting.
 
-* MUST emit tokens via `out(token)`
-* SHOULD stop promptly when `cancel_event` is set (on abort, `ProducerAdapter` also cancels and awaits the producer task)
-* MUST NOT emit EOS
-* MUST NOT manage StreamGuard accounting
+StreamGuard treats misbehaving producers separately: cancellation is signaled, and shutdown cancels and awaits background tasks.
 
-Producers are wrapped by `ProducerAdapter` for protocol alignment.
+## Example application
 
-### Integrations
+After installing the `example` extra:
 
-Included now:
+```powershell
+python -m uvicorn example.app:app --host 127.0.0.1 --port 18001
+```
 
-* Ollama streaming provider example
-* FastAPI HTTP streaming endpoint
-* FastAPI WebSocket endpoint
+Useful routes include `/stream`, `/ws`, `/metrics`, and `/metrics.json`. The Ollama adapter expects an Ollama-compatible endpoint when configured.
 
-Pluggable pattern supports adding providers with the same `run(out, cancel_event)` contract.
+## API and concepts
 
-### Cancellation and Shutdown
+See [API reference](docs/API.md) and [architecture](docs/ARCHITECTURE.md).
 
-StreamGuard distinguishes cancellation intent from terminal shutdown:
+Main types:
 
-* Client disconnect triggers cancellation intent
-* Session abort path records terminal reason/category
-* Shutdown acts as terminal fallback when no terminal state was observed yet
+- `StreamSession`: owns stream lifecycle and accounting.
+- `StreamHandle`: consumer-facing read/cancel interface.
+- `ChunkWriter`: downstream committed-token queue.
+- `StreamReceipt`: final immutable accounting snapshot.
+- `CancelCategory`: cancellation attribution category.
 
-This helps reduce post-disconnect token flow and improves lifecycle attribution quality.
+## Limitations
 
-### End-of-Stream (EOS)
+- Producer cancellation is cooperative unless StreamGuard shutdown cancels/awaits a task.
+- Receipts are in-memory. Any persistence in the example is best effort and not cryptographically immutable.
+- Sessions are in-process and single-process.
+- The library does not guarantee upstream/provider billing behavior.
+- Buffering and receipt accounting are not a substitute for provider-side quotas or billing controls.
 
-In completion paths:
+## Benchmarks
 
-* EOS is emitted once
-* EOS is emitted after committed tokens are drained
-* Aborted streams do not emit EOS
+Benchmark figures and methodology are recorded in [RESUME_METRICS.md](RESUME_METRICS.md). Measurements are synthetic unless explicitly identified as an integration measurement. Benchmark caveats include controlled producers, Windows timer jitter, and a single event loop. Ollama measurements require a running Ollama instance.
 
-### Receipts
+## Development
 
-Each stream produces an in-memory `StreamReceipt` with:
+```powershell
+python -m pip install -e ".[test,example]"
+python -m pytest
+```
 
-* `produced`, `committed`, `consumed`
-* `max_tokens` (when configured) and `produced_at_abort`
-* `estimated_prevented`: `max(0, max_tokens - produced_at_abort)` on abort when `max_tokens` is known (`0` on completion; `None` when `max_tokens` is unknown)
-* `prevented_lower_bound`: `max(0, produced - committed)` on abort when `max_tokens` is unknown (`0` on completion; `None` when `max_tokens` is set)
-* cancel reason/category
-* lifecycle timestamps (`started_at`, `cancel_requested_at`, `accounting_cutoff_at`, `finalized_at`)
+Coverage target:
 
-Receipts are persisted on a best-effort basis as append-only JSONL records in the example app (not cryptographically immutable).
+```powershell
+python -m pytest --cov=stream_guard --cov=example --cov-report=term-missing --cov-fail-under=85
+```
 
-### Intended Users
+See [contributing](CONTRIBUTING.md), [security policy](SECURITY.md), and [changelog](CHANGELOG.md).
 
-Teams running production or pre-production LLM streaming workloads:
+## License
 
-* AI platform engineers
-* Infra/backend teams owning stream reliability
-* Product teams needing cancellation-aware cost controls
-
-If stream lifecycle correctness affects your cost and reliability, StreamGuard is designed for that layer.
+MIT. See [LICENSE](LICENSE).
